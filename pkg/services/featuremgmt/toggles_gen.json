@@ -2499,6 +2499,21 @@
     },
     {
       "metadata": {
+        "name": "kubernetesAuthNGroupSyncRedirect",
+        "resourceVersion": "1771259384981",
+        "creationTimestamp": "2026-02-16T16:29:44Z",
+        "deletionTimestamp": "2026-02-16T16:30:04Z"
+      },
+      "spec": {
+        "description": "Redirects the legacy API traffic of TeamGroupSync endpoints to K8s ExternalGroupMapping endpoints.",
+        "stage": "experimental",
+        "codeowner": "@grafana/identity-access-team",
+        "hideFromDocs": true,
+        "expression": "false"
+      }
+    },
+    {
+      "metadata": {
         "name": "kubernetesAuthZHandlerRedirect",
         "resourceVersion": "1770238644779",
         "creationTimestamp": "2025-08-29T14:46:39Z",
@@ -2895,6 +2910,50 @@
     },
     {
       "metadata": {
+        "name": "kubernetesTeamGroupSyncRedirect",
+        "resourceVersion": "1771259384981",
+        "creationTimestamp": "2026-02-16T16:29:44Z",
+        "deletionTimestamp": "2026-02-16T16:33:34Z"
+      },
+      "spec": {
+        "description": "Redirects the request of the team group sync endpoints to the App platform APIs",
+        "stage": "experimental",
+        "codeowner": "@grafana/identity-access-team",
+        "hideFromDocs": true,
+        "expression": "false"
+      }
+    },
+    {
+      "metadata": {
+        "name": "kubernetesTeamGroupSyncsHandlerRedirect",
+        "resourceVersion": "1771259726754",
+        "creationTimestamp": "2026-02-16T16:35:26Z"
+      },
+      "spec": {
+        "description": "Redirects the request of the team group sync endpoints to the app platform APIs",
+        "stage": "experimental",
+        "codeowner": "@grafana/identity-access-team",
+        "hideFromDocs": true,
+        "expression": "false"
+      }
+    },
+    {
+      "metadata": {
+        "name": "kubernetesTeamGroupSyncsRedirect",
+        "resourceVersion": "1771259614209",
+        "creationTimestamp": "2026-02-16T16:33:34Z",
+        "deletionTimestamp": "2026-02-16T16:35:26Z"
+      },
+      "spec": {
+        "description": "Redirects the request of the team group sync endpoints to the app platform APIs",
+        "stage": "experimental",
+        "codeowner": "@grafana/identity-access-team",
+        "hideFromDocs": true,
+        "expression": "false"
+      }
+    },
+    {
+      "metadata": {
         "name": "kubernetesTeamSync",
         "resourceVersion": "1770656731636",
         "creationTimestamp": "2026-02-09T17:05:31Z"
@@ -2910,11 +2969,30 @@
     {
       "metadata": {
         "name": "kubernetesTeamsHandlerRedirect",
-        "resourceVersion": "1770222039889",
-        "creationTimestamp": "2026-02-04T16:20:39Z"
+        "resourceVersion": "1771259736694",
+        "creationTimestamp": "2026-02-04T16:20:39Z",
+        "deletionTimestamp": "2026-02-16T16:33:34Z",
+        "annotations": {
+          "grafana.app/updatedTimestamp": "2026-02-16 16:35:36.694247 +0000 UTC"
+        }
       },
       "spec": {
-        "description": "Redirects the request to teams related endpoints to the app platform API",
+        "description": "Redirects the request of the team endpoints to the app platform APIs",
+        "stage": "experimental",
+        "codeowner": "@grafana/identity-access-team",
+        "hideFromDocs": true,
+        "expression": "false"
+      }
+    },
+    {
+      "metadata": {
+        "name": "kubernetesTeamsRedirect",
+        "resourceVersion": "1771259614209",
+        "creationTimestamp": "2026-02-16T16:33:34Z",
+        "deletionTimestamp": "2026-02-16T16:35:26Z"
+      },
+      "spec": {
+        "description": "Redirects the request of the teams endpoints to the app platform APIs",
         "stage": "experimental",
         "codeowner": "@grafana/identity-access-team",
         "hideFromDocs": true,
