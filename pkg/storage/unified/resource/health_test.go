@@ -12,6 +12,8 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health/grpc_health_v1"
 
+	"github.com/grafana/dskit/services"
+
 	"github.com/grafana/grafana/pkg/storage/unified/resourcepb"
 )
 
@@ -46,12 +48,13 @@ func TestHealthWatch(t *testing.T) {
 		stub := &diag{healthResponse: resourcepb.HealthCheckResponse_SERVING}
 		svc, err := ProvideHealthService(stub)
 		require.NoError(t, err)
+		require.NoError(t, services.StartAndAwaitRunning(context.Background(), svc))
+		t.Cleanup(func() { _ = services.StopAndAwaitTerminated(context.Background(), svc) })
 
 		req := &grpc_health_v1.HealthCheckRequest{}
 		stream := &fakeHealthWatchServer{}
 		go func() {
-			err := svc.Watch(req, stream)
-			require.NoError(t, err)
+			_ = svc.Watch(req, stream)
 		}()
 
 		time.Sleep(100 * time.Millisecond)
@@ -63,6 +66,8 @@ func TestHealthWatch(t *testing.T) {
 		stub := &diag{healthResponse: resourcepb.HealthCheckResponse_NOT_SERVING}
 		svc, err := ProvideHealthService(stub)
 		require.NoError(t, err)
+		require.NoError(t, services.StartAndAwaitRunning(context.Background(), svc))
+		t.Cleanup(func() { _ = services.StopAndAwaitTerminated(context.Background(), svc) })
 
 		req := &grpc_health_v1.HealthCheckRequest{}
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
@@ -71,6 +76,44 @@ func TestHealthWatch(t *testing.T) {
 		err = svc.Watch(req, stream)
 
 		require.Error(t, err)
+	})
+
+	t.Run("watch sends NOT_SERVING on shutdown", func(t *testing.T) {
+		stub := &diag{healthResponse: resourcepb.HealthCheckResponse_SERVING}
+		svc, err := ProvideHealthService(stub)
+		require.NoError(t, err)
+		require.NoError(t, services.StartAndAwaitRunning(context.Background(), svc))
+
+		req := &grpc_health_v1.HealthCheckRequest{}
+		stream := &fakeHealthWatchServer{}
+		watchDone := make(chan error, 1)
+		go func() {
+			watchDone <- svc.Watch(req, stream)
+		}()
+
+		// Wait for initial health message
+		time.Sleep(100 * time.Millisecond)
+		stream.mu.Lock()
+		require.Len(t, stream.healthChecks, 1)
+		assert.Equal(t, grpc_health_v1.HealthCheckResponse_SERVING, stream.healthChecks[0].Status)
+		stream.mu.Unlock()
+
+		// Stop the health service — should trigger NOT_SERVING
+		require.NoError(t, services.StopAndAwaitTerminated(context.Background(), svc))
+
+		// Watch should have returned
+		select {
+		case err := <-watchDone:
+			require.NoError(t, err)
+		case <-time.After(2 * time.Second):
+			t.Fatal("Watch did not return after shutdown")
+		}
+
+		// Verify NOT_SERVING was sent
+		stream.mu.Lock()
+		defer stream.mu.Unlock()
+		require.Len(t, stream.healthChecks, 2)
+		assert.Equal(t, grpc_health_v1.HealthCheckResponse_NOT_SERVING, stream.healthChecks[1].Status)
 	})
 }
 

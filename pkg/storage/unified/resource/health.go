@@ -8,6 +8,8 @@ import (
 	grpcAuth "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/auth"
 	"google.golang.org/grpc/health/grpc_health_v1"
 
+	"github.com/grafana/dskit/services"
+
 	"github.com/grafana/grafana/pkg/storage/unified/resourcepb"
 )
 
@@ -15,17 +17,32 @@ import (
 var _ HealthService = &healthServer{}
 
 type HealthService interface {
+	services.NamedService
 	grpc_health_v1.HealthServer
 	grpcAuth.ServiceAuthFuncOverride
 }
 
-func ProvideHealthService(server resourcepb.DiagnosticsServer) (grpc_health_v1.HealthServer, error) {
-	h := &healthServer{srv: server}
+func ProvideHealthService(server resourcepb.DiagnosticsServer) (HealthService, error) {
+	h := &healthServer{
+		srv:        server,
+		shutdownCh: make(chan struct{}),
+	}
+	h.BasicService = services.NewIdleService(nil, h.stopping).WithName("health")
 	return h, nil
 }
 
 type healthServer struct {
-	srv resourcepb.DiagnosticsServer
+	*services.BasicService
+
+	srv        resourcepb.DiagnosticsServer
+	shutdownCh chan struct{}
+}
+
+// stopping is called when the dskit service is stopped. It closes shutdownCh
+// so that all active Watch streams immediately send NOT_SERVING.
+func (s *healthServer) stopping(_ error) error {
+	close(s.shutdownCh)
+	return nil
 }
 
 // AuthFuncOverride for no auth for health service.
@@ -77,6 +94,11 @@ func (s *healthServer) Watch(_ *grpc_health_v1.HealthCheckRequest, stream grpc_h
 	defer ticker.Stop()
 	for {
 		select {
+		case <-s.shutdownCh:
+			// Server is shutting down — immediately notify the client.
+			return stream.Send(&grpc_health_v1.HealthCheckResponse{
+				Status: grpc_health_v1.HealthCheckResponse_NOT_SERVING,
+			})
 		case <-ticker.C:
 			// get current health status
 			h, err := s.srv.IsHealthy(stream.Context(), &resourcepb.HealthCheckRequest{})

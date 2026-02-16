@@ -54,11 +54,11 @@ func ProvideSearchDistributorServer(tracer trace.Tracer, cfg *setting.Cfg, ring 
 	grpc_health_v1.RegisterHealthServer(srv, healthService)
 	_, _ = grpcserver.ProvideReflectionService(cfg, provider)
 
-	s.BasicService = services.NewBasicService(nil, func(ctx context.Context) error {
-		<-ctx.Done()
-		return nil
-	}, nil).WithName(modules.SearchServerDistributor)
-
+	s.BasicService = services.NewIdleService(func(ctx context.Context) error {
+		return services.StartAndAwaitRunning(ctx, healthService)
+	}, func(_ error) error {
+		return services.StopAndAwaitTerminated(context.Background(), healthService)
+	}).WithName(modules.SearchServerDistributor)
 	return s, nil
 }
 
