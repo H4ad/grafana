@@ -219,12 +219,22 @@ func withBackend(opts *ServerOptions, resourceOpts *resource.ResourceServerOptio
 	}
 
 	kvBackendOpts := resource.KVBackendOptions{
-		KvStore:              sqlkv,
-		Tracer:               opts.Tracer,
-		Reg:                  opts.Reg,
-		UseChannelNotifier:   !isHA,
-		Log:                  log.New("storage-backend"),
-		DBKeepAlive:          eDB,
+		KvStore:            sqlkv,
+		Tracer:             opts.Tracer,
+		Reg:                opts.Reg,
+		UseChannelNotifier: !isHA,
+		Log:                log.New("storage-backend"),
+		DBKeepAlive:        eDB,
+		GarbageCollection: resource.GarbageCollectionConfig{
+			Enabled:          opts.Cfg.EnableGarbageCollection,
+			DryRun:           opts.Cfg.GarbageCollectionDryRun,
+			Interval:         opts.Cfg.GarbageCollectionInterval,
+			BatchSize:        opts.Cfg.GarbageCollectionBatchSize,
+			MaxAge:           opts.Cfg.GarbageCollectionMaxAge,
+			DashboardsMaxAge: opts.Cfg.DashboardsGarbageCollectionMaxAge,
+		},
+		EventRetentionPeriod: opts.Cfg.EventRetentionPeriod,
+		EventPruningInterval: opts.Cfg.EventPruningInterval,
 		LastImportTimeMaxAge: opts.SearchOptions.MaxIndexAge,
 	}
 

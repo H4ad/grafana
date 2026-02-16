@@ -633,10 +633,13 @@ type Cfg struct {
 	EnableSQLKVBackend                         bool
 	EnableSQLKVCompatibilityMode               bool
 	EnableGarbageCollection                    bool
+	GarbageCollectionDryRun                    bool
 	GarbageCollectionInterval                  time.Duration
 	GarbageCollectionBatchSize                 int
 	GarbageCollectionMaxAge                    time.Duration
 	DashboardsGarbageCollectionMaxAge          time.Duration
+	EventRetentionPeriod                       time.Duration
+	EventPruningInterval                       time.Duration
 
 	// Secrets Management
 	SecretsManagement SecretsManagerSettings
